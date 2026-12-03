@@ -7,6 +7,7 @@ import { AuthProvider } from './auth';
 import { ThemeProvider } from './theme';
 import { GlobalDownloadManager } from './download-manager';
 import { useAppStore, hydrateLiveProbeResults } from '@/lib/store';
+import { restoreSettingsMirror } from '@/lib/persist-storage';
 import { api, STATUS_QUERY_KEY } from '@/lib/client-api';
 import { applyEnvPresets } from '@/lib/subscription-sync';
 
@@ -23,9 +24,13 @@ export function Providers({ children }: { children: ReactNode }) {
   // store 配置了 skipHydration：等挂载后再读 localStorage，
   // 保证 hydration 阶段客户端与服务端渲染结果一致。
   useEffect(() => {
+    // 申请持久存储，降低浏览器清理本地设置的概率（失败静默）
+    void navigator.storage?.persist?.().catch(() => {});
     // 先等持久化状态恢复，再拉服务端下发数据：
-    // 避免 setEnvSources/setLiveEnvSources 的勾选合并发生在 rehydrate 之前被覆盖
-    Promise.resolve(useAppStore.persist.rehydrate())
+    // 避免 setEnvSources/setLiveEnvSources 的勾选合并发生在 rehydrate 之前被覆盖；
+    // localStorage 被清理时先从 IndexedDB 镜像恢复设置
+   restoreSettingsMirror()
+      .then(() => useAppStore.persist.rehydrate())
       .then(() => {
         // 测活缓存从 IndexedDB 恢复（并顺带搬迁旧 localStorage 快照里的存量），
         // 与下方 /api/status 拉取互不依赖，失败静默
