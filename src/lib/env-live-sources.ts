@@ -11,16 +11,6 @@ const BUILTIN_CN_OFFICIAL_LIVE_SOURCE: LiveSourceConfig = {
   url: 'https://libretv-zhizhi.vercel.app/cn-official-live.m3u',
 };
 
-/**
- * 内置 CCTV+卫视直播预置（iptv-org 中国列表，152 台，2026-12-03 复验 HTTP 200）。
- * 只按地址引用上游 M3U，不把整份文件拷进仓库。
- */
-const BUILTIN_CCTV_WEISHI_LIVE_SOURCE: LiveSourceConfig = {
-  key: 'envlive_cctv_weishi',
-  name: 'CCTV+卫视',
-  url: 'https://iptv-org.github.io/iptv/countries/cn.m3u',
-};
-
 export function getEnvLiveSources(): LiveSourceConfig[] {
   const raw = process.env.DEFAULT_LIVE_SOURCES;
   let list: LiveSourceConfig[] = [];
@@ -53,9 +43,6 @@ export function getEnvLiveSources(): LiveSourceConfig[] {
   }
   if (!list.some((item) => item.url === BUILTIN_CN_OFFICIAL_LIVE_SOURCE.url)) {
     list.push(BUILTIN_CN_OFFICIAL_LIVE_SOURCE);
-  }
-  if (!list.some((item) => item.url === BUILTIN_CCTV_WEISHI_LIVE_SOURCE.url)) {
-    list.push(BUILTIN_CCTV_WEISHI_LIVE_SOURCE);
   }
   return list;
 }
