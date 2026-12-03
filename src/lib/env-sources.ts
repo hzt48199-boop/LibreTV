@@ -17,6 +17,30 @@ const BUILTIN_ADULT_VOD_SOURCES: SourceConfig[] = [
   { key: 'env_builtin_hsck', name: 'hsck资源', url: 'https://hsckzy.vip/api.php/provide/vod', isAdult: true },
 ];
 
+/**
+ * 内置通用点播源（部署者预置，随代码发布，不依赖 DEFAULT_SOURCES）。
+ * 覆盖电影 / 电视剧 / 综艺。2026-12-03 逐个实测：哪吒（电影）、跑男（综艺）、狂飙（电视剧）
+ * 三词均能返回结果的优先；量子、最大、暴风三词全满。
+ */
+const BUILTIN_GENERAL_VOD_SOURCES: SourceConfig[] = [
+  { key: 'env_builtin_liangzi', name: '量子资源', url: 'https://cj.lziapi.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_zuid', name: '最大资源', url: 'https://api.zuidapi.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_baofeng', name: '暴风资源', url: 'https://bfzyapi.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_feifan', name: '非凡资源', url: 'https://api.ffzyapi.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_wujin', name: '无尽资源', url: 'https://api.wujinapi.net/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_huya', name: '虎牙资源', url: 'https://www.huyaapi.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_ikun', name: 'ikun', url: 'https://ikunzyapi.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_360', name: '360资源', url: 'https://360zy.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_modu', name: '魔都资源', url: 'https://caiji.moduapi.cc/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_dytt', name: '电影天堂', url: 'http://caiji.dyttzyapi.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_hongniu', name: '红牛资源', url: 'https://www.hongniuzy2.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_jinying', name: '金鹰', url: 'https://jyzyapi.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_subo', name: '速播', url: 'https://subocaiji.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_guangsu', name: '光速资源', url: 'https://api.guangsuapi.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_lebo', name: '乐播资源', url: 'https://lbapi9.com/api.php/provide/vod', isAdult: false },
+  { key: 'env_builtin_maoyan', name: '猫眼资源', url: 'https://api.maoyanapi.top/api.php/provide/vod', isAdult: false },
+];
+
 export function getEnvSources(): SourceConfig[] {
   const raw = process.env.DEFAULT_SOURCES;
   let list: SourceConfig[] = [];
@@ -49,6 +73,11 @@ export function getEnvSources(): SourceConfig[] {
     }
   }
   for (const builtin of BUILTIN_ADULT_VOD_SOURCES) {
+    if (!list.some((item) => item.url === builtin.url)) {
+      list.push(builtin);
+    }
+  }
+  for (const builtin of BUILTIN_GENERAL_VOD_SOURCES) {
     if (!list.some((item) => item.url === builtin.url)) {
       list.push(builtin);
     }
