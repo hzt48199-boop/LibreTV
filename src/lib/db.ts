@@ -2,7 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { SourceConfig } from './types';
 // 仅类型引入：store.ts 运行时会引用本模块，反向只取类型不会形成运行时循环
 import type { LiveProbeEntry } from './store';
-import { PERSIST_KEY, flushPendingPersist } from './persist-storage';
+import { PERSIST_KEY, flushPendingPersist, mirrorSettingsSnapshot } from './persist-storage';
 
 /**
  * IndexedDB 持久化（替代旧版 localStorage 数据库）：
@@ -246,6 +246,7 @@ export async function importConfig(content: string): Promise<void> {
     // 之后 flush 时用导入前的旧状态覆盖刚写入的配置（导入静默丢失）
     flushPendingPersist();
     localStorage.setItem(PERSIST_KEY, data[PERSIST_KEY]);
+    void mirrorSettingsSnapshot(data[PERSIST_KEY]);
   }
 
   if (typeof data['viewingHistory'] === 'string') {
