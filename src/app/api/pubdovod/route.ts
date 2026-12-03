@@ -30,7 +30,7 @@ const FILMS: Film[] = [
     actor: 'Duane Jones, Judith O\'Dea',
     desc: '七个陌生人躲进乡间农舍，抵御复活的死者。开创现代僵尸片的经典之作。',
     pic: 'https://archive.org/services/img/night_of_the_living_dead',
-    playUrl: 'https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead_512kb.mp4',
+    playUrl: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Night_of_the_Living_Dead_%281968%29.webm/Night_of_the_Living_Dead_%281968%29.webm.480p.vp9.webm',
   },
   {
     id: 2,
@@ -42,7 +42,7 @@ const FILMS: Film[] = [
     actor: 'Cary Grant, Audrey Hepburn',
     desc: '丈夫被杀后，Regina 回到巴黎，发现自己被三名罪犯盯上，追逐一笔失踪的巨款。',
     pic: 'https://archive.org/services/img/CaryGrant',
-    playUrl: 'https://archive.org/download/CaryGrant/CG%201963%2012%20Charade.mp4',
+    playUrl: 'https://archive.org/download/CaryGrant/CG%201963%2012%20Charade.ia.mp4',
   },
   {
     id: 3,
@@ -54,7 +54,7 @@ const FILMS: Film[] = [
     actor: 'Cary Grant, Rosalind Russell',
     desc: '报社编辑想尽办法留住头牌记者兼前妻，节奏飞快的经典 screwball 喜剧。',
     pic: 'https://archive.org/services/img/CaryGrant',
-    playUrl: 'https://archive.org/download/CaryGrant/CG%201940%2001%20His%20Girl%20Friday.mp4',
+    playUrl: 'https://archive.org/download/CaryGrant/CG%201940%2001%20His%20Girl%20Friday.ia.mp4',
   },
   {
     id: 4,
@@ -66,7 +66,7 @@ const FILMS: Film[] = [
     actor: 'Cary Grant, Irene Dunne',
     desc: '一对夫妻通过一张张唱片回忆婚姻中的悲欢。',
     pic: 'https://archive.org/services/img/CaryGrant',
-    playUrl: 'https://archive.org/download/CaryGrant/CG%201941%2004%20Penny%20Serenade.mp4',
+    playUrl: 'https://archive.org/download/CaryGrant/CG%201941%2004%20Penny%20Serenade.ia.mp4',
   },
   {
     id: 5,
