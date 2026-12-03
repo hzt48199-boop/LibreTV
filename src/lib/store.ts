@@ -349,7 +349,7 @@ export const useAppStore = create<AppState>()(
       qualityMap: {},
       envSubsSeen: [],
       selectedKeys: [],
-      yellowFilter: true,
+      yellowFilter: false,
       adFilter: true,
       doubanEnabled: true,
       recommendSource: 'hot-list',

@@ -19,6 +19,7 @@ const CRITICAL_KEYS = new Set([
   'liveSubscriptions',
   'selectedKeys',
   'liveSelectedUrls',
+  'yellowFilter',
 ]);
 
 /** 设置快照的 IndexedDB 镜像：localStorage 被浏览器清理时可恢复 */
