@@ -235,14 +235,15 @@ describe('多标签配置持久化', () => {
 
   it('写入失败后内存操作仍可用，显式重试成功保存', async () => {
     const a = await openTab();
+   // customAPIs 属关键字段，变更即立即落盘：先装失败 mock 再添加
+    const fail = vi.spyOn(a.storage, 'setItem').mockImplementation(() => { throw new Error('quota'); });
     a.store.getState().addCustomApi(added);
-    const fail = vi.spyOn(a.storage, 'setItem').mockImplementationOnce(() => { throw new Error('quota'); });
     expect(() => a.flush()).not.toThrow();
     expect(a.store.getState().customAPIs).toHaveLength(3);
     expect(saved().customAPIs).toHaveLength(2);
+   fail.mockRestore();
     a.flush();
     expect(saved().customAPIs).toHaveLength(3);
-    fail.mockRestore();
   });
 
   it('无法读取最新存储时不使用不完整差异覆盖原配置', async () => {
