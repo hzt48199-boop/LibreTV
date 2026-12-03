@@ -12,6 +12,74 @@ export const PERSIST_KEY = 'libretv-settings';
 /** 节流窗口：搜索/测活等高频 set 合并为 800ms 一次落盘 */
 const THROTTLE_MS = 800;
 
+/** 源与订阅等关键字段：变更后立即落盘，不等节流窗口，避免关页时丢失 */
+const CRITICAL_KEYS = new Set([
+  'customAPIs',
+  'subscriptions',
+  'liveSubscriptions',
+  'selectedKeys',
+  'liveSelectedUrls',
+]);
+
+/** 设置快照的 IndexedDB 镜像：localStorage 被浏览器清理时可恢复 */
+const MIRROR_DB = 'libretv-settings-mirror';
+const MIRROR_STORE = 'kv';
+
+function openMirrorDb(): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(MIRROR_DB, 1);
+      req.onupgradeneeded = () => { req.result.createObjectStore(MIRROR_STORE); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/** 把设置快照镜像一份到 IndexedDB（失败静默，不影响主存储） */
+export async function mirrorSettingsSnapshot(value: string): Promise<void> {
+  const db = await openMirrorDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(MIRROR_STORE, 'readwrite');
+      tx.objectStore(MIRROR_STORE).put(value, PERSIST_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+  db.close();
+}
+
+/** localStorage 中的设置已被清理时，从 IndexedDB 镜像恢复（须在 rehydrate 前调用） */
+export async function restoreSettingsMirror(): Promise<void> {
+  try {
+    if (localStorage.getItem(PERSIST_KEY)) return;
+  } catch {
+    return;
+  }
+  const db = await openMirrorDb();
+  if (!db) return;
+  const value = await new Promise<string | null>((resolve) => {
+    try {
+      const tx = db.transaction(MIRROR_STORE, 'readonly');
+      const req = tx.objectStore(MIRROR_STORE).get(PERSIST_KEY);
+      req.onsuccess = () => resolve(typeof req.result === 'string' ? req.result : null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  db.close();
+  if (value) {
+    try { localStorage.setItem(PERSIST_KEY, value); } catch { /* 存储不可用时静默 */ }
+  }
+}
+
 interface Snapshot {
   state: Record<string, unknown>;
   version?: number;
@@ -85,8 +153,8 @@ export function createThrottledStorage(): ThrottledStorage {
   const flush = () => {
     if (timer) clearTimeout(timer);
     timer = null;
-    if (!pendingName || !storage) return;
-    const name = pendingName;
+      if (!pendingName || !storage) return;
+      const name = pendingName;
     try {
       const latest = read(name);
       // 磁盘内容与上次已知不一致 = 别的标签写过，本标签内存确实落后，才需要 rehydrate。
@@ -100,6 +168,7 @@ export function createThrottledStorage(): ThrottledStorage {
       } else {
         lastKnownDisk = latest;
       }
+      void mirrorSettingsSnapshot(next);
       pendingName = null;
       changes.clear();
       removed.clear();
@@ -159,7 +228,9 @@ export function createThrottledStorage(): ThrottledStorage {
       snapshot = next;
       if (changes.size === 0 && removed.size === 0 && !versionChanged) return;
       pendingName = name;
-      if (!timer) timer = setTimeout(flush, THROTTLE_MS);
+      const critical = [...changes.keys(), ...removed].some((k) => CRITICAL_KEYS.has(k));
+      if (critical) flush();
+      else if (!timer) timer = setTimeout(flush, THROTTLE_MS);
     },
     removeItem: (name) => {
       if (timer) clearTimeout(timer);
