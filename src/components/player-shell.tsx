@@ -385,6 +385,8 @@ export function PlayerShell({
     restoreCleanupRef.current = () => {
       nativeEvents.forEach((event) => video.removeEventListener(event, onNativeRestore));
   };
+      video.removeAttribute('crossorigin');
+      video.crossOrigin = null;
     video.src = mediaUrl;
     video.load();
     return;
