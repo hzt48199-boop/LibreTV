@@ -363,7 +363,33 @@ export function PlayerShell({
     restoreCleanupRef.current?.();
     restoreCleanupRef.current = null;
     hlsRef.current?.destroy();
+    hlsRef.current = null;
     currentMediaUrlRef.current = mediaUrl;
+
+        // mp4/webm 等直链不能走 hls.js（会把文件当播放清单解析而卡死），改原生播放
+    const rawTarget = mediaUrl.startsWith('/api/proxy')
+      ? decodeURIComponent(mediaUrl.slice(mediaUrl.indexOf('url=') + 4))
+    : mediaUrl;
+  const targetPath = rawTarget.split(/[?#]/)[0].toLowerCase();
+    if (/\.(mp4|webm|mov|m4v)$/.test(targetPath)) {
+      const onNativeRestore = () => {
+      if (restoredRef.current) return;
+    restoredRef.current = true;
+    restoreCleanupRef.current?.();
+    restoreCleanupRef.current = null;
+    ensurePrefetch(mediaUrl, video.currentTime);
+    video.play().catch(() => {});
+  };
+    const nativeEvents = ['loadedmetadata', 'durationchange', 'canplay'] as const;
+    nativeEvents.forEach((event) => video.addEventListener(event, onNativeRestore));
+    restoreCleanupRef.current = () => {
+      nativeEvents.forEach((event) => video.removeEventListener(event, onNativeRestore));
+  };
+    video.src = mediaUrl;
+    video.load();
+    return;
+  }
+
     const hls = new Hls(buildHlsConfig());
     hlsRef.current = hls;
 
