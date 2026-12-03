@@ -29,7 +29,7 @@ const FILMS: Film[] = [
     director: 'George A. Romero',
     actor: 'Duane Jones, Judith O\'Dea',
     desc: '七个陌生人躲进乡间农舍，抵御复活的死者。开创现代僵尸片的经典之作。',
-    pic: 'https://archive.org/services/img/night_of_the_living_dead',
+    pic: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Night_of_the_Living_Dead_%281968%29.webm/960px-Night_of_the_Living_Dead_%281968%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo',
     playUrl: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Night_of_the_Living_Dead_%281968%29.webm/Night_of_the_Living_Dead_%281968%29.webm.480p.vp9.webm',
   },
   {
