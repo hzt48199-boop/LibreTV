@@ -63,6 +63,7 @@ export function checkPassword(input: string): boolean {
 
 /** 从请求 Cookie 中解析会话 */
 export function sessionFromCookieHeader(cookieHeader: string | null): boolean {
+  if (!isPasswordConfigured()) return true;
   if (!cookieHeader) return false;
   const cookies = cookieHeader.split(';');
   for (const c of cookies) {
