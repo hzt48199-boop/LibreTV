@@ -35,6 +35,25 @@ export interface ProgressEntry {
   updatedAt: number;
 }
 
+/**
+ * 点播收藏条目：只存元数据，不存剧集 URL；
+ * 打开时由详情弹窗按需重新拉取详情，与观看历史同原则。
+ */
+export interface FavoriteEntry {
+  /** 主键：`${sourceKey}_${vodId}` */
+  id: string;
+  sourceKey: string;
+  sourceName: string;
+  vodId: string;
+  title: string;
+  pic?: string;
+  typeName?: string;
+  year?: string;
+  area?: string;
+  remarks?: string;
+  timestamp: number;
+}
+
 export interface SearchHistoryEntry {
   text: string;
   timestamp: number;
@@ -83,6 +102,7 @@ export const db = new Dexie('libretv') as Dexie & {
   liveProbe: EntityTable<LiveProbeEntry & { url: string }, 'url'>;
   segmentMeta: EntityTable<SegmentMetaEntry, 'key'>;
   downloads: EntityTable<DownloadTaskEntry, 'id'>;
+  favorites: EntityTable<FavoriteEntry, 'id'>;
 };
 
 db.version(1).stores({
@@ -102,8 +122,52 @@ db.version(3).stores({
   downloads: 'id, createdAt',
 });
 
+// v4：点播收藏（只存元数据，不存剧集 URL）；Dexie 会自动继承低版本的表结构
+db.version(4).stores({
+  favorites: 'id, timestamp',
+});
+
 export const MAX_HISTORY = 100;
 export const MAX_SEARCH_HISTORY = 10;
+/** 点播收藏上限：宽松 cap，防极端膨胀；正常使用到不了 */
+export const MAX_FAVORITES = 500;
+
+export function favoriteIdOf(sourceKey: string, vodId: string): string {
+  return `${sourceKey}_${vodId}`;
+}
+
+/**
+ * 切换收藏：未收藏则收藏并返回 true；已收藏则取消并返回 false。
+ * 超过 MAX_FAVORITES 时淘汰最旧的记录。
+ */
+export async function toggleFavorite(entry: Omit<FavoriteEntry, 'id' | 'timestamp'>): Promise<boolean> {
+  const id = favoriteIdOf(entry.sourceKey, entry.vodId);
+  const existing = await db.favorites.get(id);
+  if (existing) {
+    await db.favorites.delete(id);
+    return false;
+  }
+  await db.favorites.put({ ...entry, id, timestamp: Date.now() });
+  const count = await db.favorites.count();
+  if (count > MAX_FAVORITES) {
+    const oldest = await db.favorites.orderBy('timestamp').limit(count - MAX_FAVORITES).toArray();
+    await db.favorites.bulkDelete(oldest.map((o) => o.id));
+  }
+  return true;
+}
+
+export async function removeFavorite(id: string): Promise<void> {
+  await db.favorites.delete(id);
+}
+
+export async function clearAllFavorites(): Promise<void> {
+  await db.favorites.clear();
+}
+
+/** 撤销「删除单条收藏」：按原时间戳回填，保持原有顺序 */
+export async function restoreFavorite(entry: FavoriteEntry): Promise<void> {
+  await db.favorites.put(entry);
+}
 
 export async function upsertHistory(entry: Omit<HistoryEntry, 'id'>): Promise<void> {
   const id = `${entry.sourceKey}_${entry.vodId}`;

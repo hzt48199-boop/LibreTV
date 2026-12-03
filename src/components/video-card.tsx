@@ -8,6 +8,7 @@ import { compactRemarks, formatRemarks, inferGroupRemarks } from '@/lib/remarks'
 import { cn } from '@/lib/utils';
 import { SmartImage } from './smart-image';
 import { QualityBadge } from './quality-badge';
+import { FavoriteButton } from './favorite-button';
 import { useQualityProbe } from './use-quality-probe';
 import { useInView } from './use-in-view';
 
@@ -215,32 +216,36 @@ export function AggregatedCard({
             <span className="tag bg-chip text-muted truncate max-w-[80%]">
               {multi ? `${group.items.length} 个来源` : group.items[0].sourceName}
             </span>
-            {multi && (
-              <span className="flex items-center gap-1 shrink-0">
-                {/* 收起态先给结论：最高画质比「N 个来源」更影响要不要点开 */}
-                {progress.best && (
-                  <span
-                    className="tag bg-accent/15 text-accent font-medium"
-                    title={
-                      progress.known < progress.total
-                        ? `已探到 / 实测的最高画质（${progress.known}/${progress.total} 个来源已有结论）`
-                        : '已探到 / 实测的最高画质'
-                    }
+            <span className="flex items-center gap-0.5 shrink-0">
+              {/* 多源聚合卡收藏首个源：点开详情后可在详情页换源收藏 */}
+              <FavoriteButton item={group.items[0]} />
+              {multi && (
+                <span className="flex items-center gap-1 shrink-0">
+                  {/* 收起态先给结论：最高画质比「N 个来源」更影响要不要点开 */}
+                  {progress.best && (
+                    <span
+                      className="tag bg-accent/15 text-accent font-medium"
+                      title={
+                        progress.known < progress.total
+                          ? `已探到 / 实测的最高画质（${progress.known}/${progress.total} 个来源已有结论）`
+                          : '已探到 / 实测的最高画质'
+                      }
+                    >
+                      {progress.best}
+                    </span>
+                  )}
+                  <svg
+                    className={cn('w-4 h-4 text-faint transition-transform', expanded && 'rotate-180')}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden
                   >
-                    {progress.best}
-                  </span>
-                )}
-                <svg
-                  className={cn('w-4 h-4 text-faint transition-transform', expanded && 'rotate-180')}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </span>
-            )}
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </span>
+              )}
+            </span>
           </div>
         </div>
       </div>
@@ -386,6 +391,7 @@ export function VideoCard({ item, onClick }: { item: SearchResultItem; onClick: 
           </div>
           <div className="flex items-center justify-between mt-auto pt-1.5 border-t border-line">
             <span className="tag bg-chip text-muted truncate max-w-[80%]">{item.sourceName}</span>
+            <FavoriteButton item={item} />
           </div>
         </div>
       </div>
