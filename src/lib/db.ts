@@ -132,6 +132,60 @@ export const MAX_SEARCH_HISTORY = 10;
 /** 点播收藏上限：宽松 cap，防极端膨胀；正常使用到不了 */
 export const MAX_FAVORITES = 500;
 
+/**
+ * 收藏的 localStorage 备份键：IndexedDB 是收藏的主存储，但 iOS Safari /
+ * 主屏幕 Web App 会在存储紧张或跨入口（Safari 与主屏幕是两套独立存储）
+ * 时丢数据；每次改动后把全量收藏镜像一份到 localStorage，启动时
+ * IndexedDB 为空就从备份恢复。备份只在主动「清空收藏」时清除，
+ * 避免误删后自动复活。
+ */
+export const FAVORITES_BACKUP_KEY = 'libretv-favorites-backup';
+
+async function backupFavorites(): Promise<void> {
+  try {
+    const all = await db.favorites.toArray();
+    localStorage.setItem(FAVORITES_BACKUP_KEY, JSON.stringify(all));
+  } catch {
+    // 存储不可用时静默，收藏本身不受影响
+  }
+}
+
+function clearFavoritesBackup(): void {
+  try {
+    localStorage.removeItem(FAVORITES_BACKUP_KEY);
+  } catch {
+    // 忽略
+  }
+}
+
+/**
+ * 启动时恢复收藏：仅当 IndexedDB 收藏表为空、且备份里有合法条目时回填。
+ * 返回恢复的条数（0 表示无需恢复或备份无效）。
+ */
+export async function restoreFavoritesFromBackup(): Promise<number> {
+  try {
+    if ((await db.favorites.count()) > 0) return 0;
+    const raw = localStorage.getItem(FAVORITES_BACKUP_KEY);
+    if (!raw) return 0;
+    const entries = JSON.parse(raw) as FavoriteEntry[];
+    if (!Array.isArray(entries) || entries.length === 0) return 0;
+    const valid = entries.filter(
+      (e) =>
+        e &&
+        typeof e.id === 'string' &&
+        typeof e.sourceKey === 'string' &&
+        typeof e.vodId === 'string' &&
+        typeof e.title === 'string' &&
+        typeof e.timestamp === 'number'
+    );
+    if (valid.length === 0) return 0;
+    await db.favorites.bulkPut(valid);
+    return valid.length;
+  } catch {
+    return 0;
+  }
+}
+
 export function favoriteIdOf(sourceKey: string, vodId: string): string {
   return `${sourceKey}_${vodId}`;
 }
@@ -145,6 +199,7 @@ export async function toggleFavorite(entry: Omit<FavoriteEntry, 'id' | 'timestam
   const existing = await db.favorites.get(id);
   if (existing) {
     await db.favorites.delete(id);
+    await backupFavorites();
     return false;
   }
   await db.favorites.put({ ...entry, id, timestamp: Date.now() });
@@ -153,20 +208,24 @@ export async function toggleFavorite(entry: Omit<FavoriteEntry, 'id' | 'timestam
     const oldest = await db.favorites.orderBy('timestamp').limit(count - MAX_FAVORITES).toArray();
     await db.favorites.bulkDelete(oldest.map((o) => o.id));
   }
+  await backupFavorites();
   return true;
 }
 
 export async function removeFavorite(id: string): Promise<void> {
   await db.favorites.delete(id);
+  await backupFavorites();
 }
 
 export async function clearAllFavorites(): Promise<void> {
   await db.favorites.clear();
+  clearFavoritesBackup();
 }
 
 /** 撤销「删除单条收藏」：按原时间戳回填，保持原有顺序 */
 export async function restoreFavorite(entry: FavoriteEntry): Promise<void> {
   await db.favorites.put(entry);
+  await backupFavorites();
 }
 
 export async function upsertHistory(entry: Omit<HistoryEntry, 'id'>): Promise<void> {
@@ -282,10 +341,12 @@ export async function exportConfig(): Promise<string> {
   // 导出前 flush：把节流缓冲中的最新设置落盘，避免导出的是 800ms 前的旧快照
   flushPendingPersist();
   const history = await db.history.toArray();
+  const favorites = await db.favorites.toArray();
   const settings = localStorage.getItem(PERSIST_KEY);
 
   const data: Record<string, unknown> = {
     viewingHistory: JSON.stringify(history),
+    favorites: JSON.stringify(favorites),
   };
   if (settings) data[PERSIST_KEY] = settings;
 
@@ -332,6 +393,35 @@ export async function importConfig(content: string): Promise<void> {
         duration: typeof item.duration === 'number' ? item.duration : 0,
         timestamp: typeof item.timestamp === 'number' ? item.timestamp : Date.now(),
       });
+    }
+  }
+
+  if (typeof data['favorites'] === 'string') {
+    // 收藏备份：按 id 合并写入（不清空现有收藏），写完同步 localStorage 备份
+    try {
+      const imported = JSON.parse(data['favorites']) as FavoriteEntry[];
+      if (Array.isArray(imported) && imported.length > 0) {
+        const valid = imported
+          .filter(
+            (e) =>
+              e &&
+              typeof e.sourceKey === 'string' &&
+              typeof e.vodId === 'string' &&
+              typeof e.title === 'string'
+          )
+          .slice(0, MAX_FAVORITES)
+          .map((e) => ({
+            ...e,
+            id: typeof e.id === 'string' ? e.id : favoriteIdOf(e.sourceKey, e.vodId),
+            timestamp: typeof e.timestamp === 'number' ? e.timestamp : Date.now(),
+          }));
+        if (valid.length > 0) {
+          await db.favorites.bulkPut(valid);
+          await backupFavorites();
+        }
+      }
+    } catch {
+      // 备份损坏时忽略，不影响其他配置的导入
     }
   }
 }

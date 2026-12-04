@@ -8,6 +8,7 @@ import { ThemeProvider } from './theme';
 import { GlobalDownloadManager } from './download-manager';
 import { useAppStore, hydrateLiveProbeResults } from '@/lib/store';
 import { restoreSettingsMirror } from '@/lib/persist-storage';
+import { restoreFavoritesFromBackup } from '@/lib/db';
 import { api, STATUS_QUERY_KEY } from '@/lib/client-api';
 import { applyEnvPresets } from '@/lib/subscription-sync';
 
@@ -31,6 +32,11 @@ export function Providers({ children }: { children: ReactNode }) {
     // localStorage 被清理时先从 IndexedDB 镜像恢复设置
    restoreSettingsMirror()
       .then(() => useAppStore.persist.rehydrate())
+      .then(() => {
+        // 收藏主存是 IndexedDB：若被浏览器清理过、但 localStorage 备份还在，
+        // 在这里回填（备份在每次收藏改动时同步更新，主动清空时已清除）
+        return restoreFavoritesFromBackup();
+      })
       .then(() => {
         // 测活缓存从 IndexedDB 恢复（并顺带搬迁旧 localStorage 快照里的存量），
         // 与下方 /api/status 拉取互不依赖，失败静默
