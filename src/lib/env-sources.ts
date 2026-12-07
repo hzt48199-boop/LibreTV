@@ -9,12 +9,19 @@ import type { SourceConfig } from './types';
  * 内置成人采集站（部署者预置，随代码发布，不依赖 DEFAULT_SOURCES）。
  * 全部标记 isAdult：成人内容过滤开启时不可选、不可搜；关闭后显示 (18+) 标记。
  * 今早已逐个验过：SSIS 精确码搜索均能返回结果与播放地址。
+ * 2026-12-07 新增 jp98：成人 AI 短剧采集站（总量 7,452），黄果短剧与橙果短剧
+ * 两家均无自家 CMS 端点，其成人向 AI 短剧均收录于此；已逐标题验过——
+ * 黄果《双生劫》《选妃宴上，太子夜夜春》《金麟岂是池中物》等、橙果《神瞳觉醒 第一季》
+ * 《秘密私教课》《母上攻略》《我的岳母苏沛真》等均精确命中，详情 vod_content 与
+ * 两家官方剧情一致、vod_play_url 含可播 m3u8（98jpm3u8.vip）。因两家内容同属
+ * 这一端点，代码按 URL 去重，同一端点只保留一条预置，源名同时注明两家。
  */
 const BUILTIN_ADULT_VOD_SOURCES: SourceConfig[] = [
   { key: 'env_builtin_jkun', name: 'jkun资源', url: 'https://jkunzyapi.com/api.php/provide/vod', isAdult: true },
   { key: 'env_builtin_souav', name: 'souav资源', url: 'https://api.souavzy.vip/api.php/provide/vod', isAdult: true },
   { key: 'env_builtin_155', name: '155资源', url: 'https://155api.com/api.php/provide/vod', isAdult: true },
   { key: 'env_builtin_hsck', name: 'hsck资源', url: 'https://hsckzy.vip/api.php/provide/vod', isAdult: true },
+  { key: 'env_builtin_jp98', name: '黄果·橙果短剧', url: 'https://jp98.vip/api.php/provide/vod', isAdult: true },
 ];
 
 /**
